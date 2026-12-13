@@ -55,12 +55,12 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <span id="serverStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300">
-          <span id="serverStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="serverStatusText">Modo Demo / Configurar</span>
+          <span id="serverStatusDot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
+          <span id="serverStatusText">Replicate WhisperX</span>
         </span>
         <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition">
-          <i data-lucide="settings" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">Servidor</span>
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">API / Servidor</span>
         </button>
       </div>
     </div>
@@ -137,9 +137,9 @@
           <div>
             <label for="modelSelect" class="block text-xs font-medium text-zinc-400 mb-1.5">Modelo WhisperX</label>
             <select id="modelSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
-              <option value="large-v3" selected>large-v3 (Máxima precisão)</option>
-              <option value="large-v3-turbo">large-v3-turbo (Mais rápido)</option>
-              <option value="medium">medium (Leve)</option>
+              <option value="large-v3" selected>large-v3 (Replicate A100)</option>
+              <option value="large-v3-turbo">large-v3-turbo (Backend)</option>
+              <option value="medium">medium (Backend)</option>
             </select>
           </div>
           <div>
@@ -237,31 +237,41 @@
     <span id="toastMsg">Mensagem</span>
   </div>
 
-  <!-- Server Settings Modal -->
+  <!-- Server / Replicate Settings Modal -->
   <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-semibold text-zinc-100">Configurar Servidor WhisperX</h3>
+        <h3 class="text-base font-semibold text-zinc-100">Configurar Replicate / Servidor</h3>
         <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <p class="text-xs text-zinc-400 leading-relaxed mb-4">
-        O site hospedado na Cloudflare Pages envia o áudio para o seu servidor Python/GPU (Modal, Hugging Face Spaces ou VPS) onde o <code class="text-indigo-300">whisperx</code> roda em segundos. Se você configurou a variável <code class="text-indigo-300">WHISPERX_BACKEND_URL</code> na Cloudflare, deixe em branco para usar <code class="text-zinc-200">/api/transcribe</code> automaticamente.
+        Cole seu <strong>Replicate API Token</strong> abaixo para rodar o <code class="text-indigo-300">victor-upmeet/whisperx</code> direto em GPU A100 (~10s por áudio, sem precisar subir servidor próprio). Se você configurou <code class="text-indigo-300">REPLICATE_API_TOKEN</code> na Cloudflare, pode deixar em branco.
       </p>
 
       <div class="space-y-3">
         <div>
-          <label for="backendUrlInput" class="block text-xs font-medium text-zinc-300 mb-1">URL do Backend (opcional se usar proxy /api/transcribe)</label>
-          <input id="backendUrlInput" type="url" placeholder="https://seu-usuario--whisperx-srt-api.modal.run/transcribe" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+          <label for="replicateTokenInput" class="block text-xs font-medium text-zinc-300 mb-1">Replicate API Token (opcional se já estiver na Cloudflare)</label>
+          <input id="replicateTokenInput" type="password" placeholder="r8_..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label for="geminiKeyInput" class="block text-xs font-medium text-zinc-300 mb-1">Gemini API Key (opcional, para refinar pontuação)</label>
+          <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label for="backendUrlInput" class="block text-xs font-medium text-zinc-300 mb-1">URL de Servidor Próprio (opcional — substitui Replicate)</label>
+          <input id="backendUrlInput" type="url" placeholder="https://seu-servidor/transcribe" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
           <label for="apiModeSelect" class="block text-xs font-medium text-zinc-300 mb-1">Modo de Operação</label>
           <select id="apiModeSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
-            <option value="auto">Automático (/api/transcribe ou URL acima)</option>
-            <option value="demo">Modo Demo Local (sem servidor)</option>
+            <option value="auto">Automático (Replicate / Proxy Cloudflare)</option>
+            <option value="demo">Modo Demo Local (sem API)</option>
           </select>
         </div>
       </div>
@@ -286,6 +296,8 @@
         segments: [],
         viewMode: 'visual',
         backendUrl: '',
+        replicateToken: '',
+        geminiKey: '',
         apiMode: 'auto',
         timerInterval: null
       };
@@ -321,6 +333,8 @@
         openSettingsBtn: document.getElementById('openSettingsBtn'),
         closeSettingsBtn: document.getElementById('closeSettingsBtn'),
         settingsModal: document.getElementById('settingsModal'),
+        replicateTokenInput: document.getElementById('replicateTokenInput'),
+        geminiKeyInput: document.getElementById('geminiKeyInput'),
         backendUrlInput: document.getElementById('backendUrlInput'),
         apiModeSelect: document.getElementById('apiModeSelect'),
         saveSettingsBtn: document.getElementById('saveSettingsBtn'),
@@ -335,27 +349,37 @@
         el.toastMsg.textContent = msg;
         el.toastEl.classList.remove('hidden');
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.toastEl.classList.add('hidden'), 3400);
+        showToast._t = setTimeout(() => el.toastEl.classList.add('hidden'), 3600);
       }
 
       function loadSettings() {
         try {
           state.backendUrl = localStorage.getItem('wx_backend_url') || '';
+          state.replicateToken = localStorage.getItem('wx_replicate_token') || '';
+          state.geminiKey = localStorage.getItem('wx_gemini_key') || '';
           state.apiMode = localStorage.getItem('wx_api_mode') || 'auto';
         } catch (e) {
           state.backendUrl = '';
+          state.replicateToken = '';
+          state.geminiKey = '';
           state.apiMode = 'auto';
         }
         el.backendUrlInput.value = state.backendUrl;
+        el.replicateTokenInput.value = state.replicateToken;
+        el.geminiKeyInput.value = state.geminiKey;
         el.apiModeSelect.value = state.apiMode;
         updateStatusBadge();
       }
 
       function saveSettings() {
         state.backendUrl = el.backendUrlInput.value.trim().replace(/\/+$/, '');
+        state.replicateToken = el.replicateTokenInput.value.trim();
+        state.geminiKey = el.geminiKeyInput.value.trim();
         state.apiMode = el.apiModeSelect.value;
         try {
           localStorage.setItem('wx_backend_url', state.backendUrl);
+          localStorage.setItem('wx_replicate_token', state.replicateToken);
+          localStorage.setItem('wx_gemini_key', state.geminiKey);
           localStorage.setItem('wx_api_mode', state.apiMode);
         } catch (e) {}
         updateStatusBadge();
@@ -369,10 +393,13 @@
           el.serverStatusText.textContent = 'Modo Demo';
         } else if (state.backendUrl) {
           el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          el.serverStatusText.textContent = 'Backend Direto';
+          el.serverStatusText.textContent = 'Servidor Próprio';
+        } else if (state.replicateToken) {
+          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          el.serverStatusText.textContent = 'Replicate Pronto';
         } else {
           el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-indigo-400';
-          el.serverStatusText.textContent = 'Proxy /api/transcribe';
+          el.serverStatusText.textContent = 'Replicate / Proxy';
         }
       }
 
@@ -542,8 +569,10 @@
         formData.append('highlight_words', String(highlight));
         formData.append('max_line_width', String(maxLineChars));
         formData.append('refine_with_gemini', String(geminiRefine));
+        if (state.replicateToken) formData.append('replicate_token', state.replicateToken);
+        if (state.geminiKey) formData.append('gemini_api_key', state.geminiKey);
 
-        startProgress('Enviando para o servidor WhisperX...');
+        startProgress('Transcrevendo com WhisperX na nuvem...');
         el.transcribeBtn.disabled = true;
 
         try {
@@ -553,8 +582,12 @@
           });
 
           if (!resp.ok) {
-            const errText = await resp.text();
-            throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 160)}`);
+            let errMsg = `HTTP ${resp.status}`;
+            try {
+              const errJson = await resp.json();
+              if (errJson.error) errMsg = errJson.error;
+            } catch (e) {}
+            throw new Error(errMsg);
           }
 
           const contentType = resp.headers.get('content-type') || '';
@@ -573,7 +606,7 @@
           renderResult(srt);
           showToast('Legenda .SRT gerada com sucesso!');
         } catch (err) {
-          showToast(`Erro ao conectar no servidor: ${err.message}. Use "Servidor" ou "Testar exemplo".`);
+          showToast(`Erro: ${err.message}`);
         } finally {
           stopProgress();
           el.transcribeBtn.disabled = false;
@@ -670,7 +703,7 @@
         try {
           const res = await fetch(healthUrl, { method: 'GET' });
           if (res.ok) {
-            showToast('Conexão OK! Servidor WhisperX respondeu.');
+            showToast('Conexão OK! Proxy/Servidor respondeu.');
           } else {
             showToast(`Servidor respondeu com status ${res.status}.`);
           }
