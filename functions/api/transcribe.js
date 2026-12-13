@@ -18,52 +18,104 @@ function formatSrtTime(seconds) {
   );
 }
 
-function segmentsToSrt(segments, highlightWords, maxLineWidth) {
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function vttToSrt(vttText) {
+  const lines = (vttText || '').replace(/\r/g, '').split('\n');
   const blocks = [];
   let idx = 1;
-
-  for (const seg of segments || []) {
-    const words = Array.isArray(seg.words) ? seg.words.filter((w) => w.word && typeof w.start === 'number' && typeof w.end === 'number') : [];
-
-    if (highlightWords && words.length > 0) {
-      // Group words into lines up to maxLineWidth and highlight the active word
-      let lineWords = [];
-      let lineLen = 0;
-      const lines = [];
-
-      for (const w of words) {
-        const wText = w.word.trim();
-        if (lineLen > 0 && lineLen + 1 + wText.length > maxLineWidth) {
-          lines.push(lineWords);
-          lineWords = [w];
-          lineLen = wText.length;
-        } else {
-          lineWords.push(w);
-          lineLen += (lineLen > 0 ? 1 : 0) + wText.length;
-        }
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (line.includes('-->')) {
+      const timeLine = line.replace(/(\d{2}:\d{2}:\d{2})\.(\d{3})/g, '$1,$2')
+        .replace(/^(\d{2}:\d{2})\.(\d{3})/g, '00:$1,$2')
+        .replace(/-->\s*(\d{2}:\d{2})\.(\d{3})/g, '--> 00:$1,$2');
+      i++;
+      const textLines = [];
+      while (i < lines.length && lines[i].trim() !== '') {
+        textLines.push(lines[i].trim());
+        i++;
       }
-      if (lineWords.length > 0) lines.push(lineWords);
-
-      for (const line of lines) {
-        for (let i = 0; i < line.length; i++) {
-          const active = line[i];
-          const rendered = line
-            .map((w, j) => (j === i ? `<u>${w.word.trim()}</u>` : w.word.trim()))
-            .join(' ');
-          blocks.push(
-            `${idx++}\n${formatSrtTime(active.start)} --> ${formatSrtTime(active.end)}\n${rendered}`
-          );
-        }
+      if (textLines.length > 0) {
+        blocks.push(`${idx++}\n${timeLine}\n${textLines.join('\n')}`);
       }
+    }
+    i++;
+  }
+  return blocks.join('\n\n') + (blocks.length ? '\n' : '');
+}
+
+function wordsToHighlightedSrt(words, maxLineWidth) {
+  const valid = (words || []).filter(
+    (w) => (w.word || w.text) && typeof w.start === 'number' && typeof w.end === 'number'
+  );
+  if (!valid.length) return '';
+
+  const blocks = [];
+  let idx = 1;
+  let lineWords = [];
+  let lineLen = 0;
+  const lines = [];
+
+  for (const w of valid) {
+    const wText = (w.word || w.text || '').trim();
+    if (!wText) continue;
+    if (lineLen > 0 && lineLen + 1 + wText.length > maxLineWidth) {
+      lines.push(lineWords);
+      lineWords = [{ ...w, word: wText }];
+      lineLen = wText.length;
     } else {
-      const start = typeof seg.start === 'number' ? seg.start : 0;
-      const end = typeof seg.end === 'number' ? seg.end : start + 2;
-      const text = (seg.text || '').trim();
-      if (!text) continue;
-      blocks.push(`${idx++}\n${formatSrtTime(start)} --> ${formatSrtTime(end)}\n${text}`);
+      lineWords.push({ ...w, word: wText });
+      lineLen += (lineLen > 0 ? 1 : 0) + wText.length;
     }
   }
+  if (lineWords.length > 0) lines.push(lineWords);
 
+  for (const line of lines) {
+    for (let i = 0; i < line.length; i++) {
+      const active = line[i];
+      const rendered = line
+        .map((w, j) => (j === i ? `<u>${w.word}</u>` : w.word))
+        .join(' ');
+      blocks.push(
+        `${idx++}\n${formatSrtTime(active.start)} --> ${formatSrtTime(active.end)}\n${rendered}`
+      );
+    }
+  }
+  return blocks.join('\n\n') + (blocks.length ? '\n' : '');
+}
+
+function segmentsToSrt(segments, words, highlightWords, maxLineWidth) {
+  if (highlightWords) {
+    const allWords = [];
+    for (const seg of segments || []) {
+      if (Array.isArray(seg.words) && seg.words.length) {
+        allWords.push(...seg.words);
+      }
+    }
+    const sourceWords = allWords.length ? allWords : words || [];
+    const highlighted = wordsToHighlightedSrt(sourceWords, maxLineWidth);
+    if (highlighted) return highlighted;
+  }
+
+  const blocks = [];
+  let idx = 1;
+  for (const seg of segments || []) {
+    const start = typeof seg.start === 'number' ? seg.start : 0;
+    const end = typeof seg.end === 'number' ? seg.end : start + 2;
+    const text = (seg.text || '').trim();
+    if (!text) continue;
+    blocks.push(`${idx++}\n${formatSrtTime(start)} --> ${formatSrtTime(end)}\n${text}`);
+  }
   return blocks.join('\n\n') + (blocks.length ? '\n' : '');
 }
 
@@ -100,12 +152,13 @@ async function refineWithGemini(srtText, language, apiKey) {
 }
 
 export async function onRequestGet({ env }) {
-  const hasReplicate = Boolean((env.REPLICATE_API_TOKEN || '').trim());
-  const hasCustomBackend = Boolean((env.WHISPERX_BACKEND_URL || '').trim());
   return new Response(
     JSON.stringify({
-      ok: hasReplicate || hasCustomBackend,
-      provider: hasReplicate ? 'replicate' : hasCustomBackend ? 'custom' : 'none'
+      ok: true,
+      cloudflare_ai: Boolean(env.AI),
+      groq_env: Boolean((env.GROQ_API_KEY || '').trim()),
+      replicate_env: Boolean((env.REPLICATE_API_TOKEN || '').trim()),
+      custom_backend: Boolean((env.WHISPERX_BACKEND_URL || '').trim())
     }),
     { status: 200, headers: { 'Content-Type': 'application/json' } }
   );
@@ -113,36 +166,14 @@ export async function onRequestGet({ env }) {
 
 export async function onRequestPost({ request, env }) {
   const formData = await request.formData();
-  const customBackend = (env.WHISPERX_BACKEND_URL || '').replace(/\/+$/, '');
-
-  // If user configured a custom GPU backend URL, proxy directly to it
-  if (customBackend && !(formData.get('replicate_token') || '').trim()) {
-    const resp = await fetch(`${customBackend}/transcribe`, {
-      method: 'POST',
-      body: formData
-    });
-    return new Response(resp.body, {
-      status: resp.status,
-      headers: {
-        'Content-Type': resp.headers.get('content-type') || 'application/json',
-        'Access-Control-Allow-Origin': '*'
-      }
-    });
-  }
-
-  const replicateToken =
-    (formData.get('replicate_token') || '').toString().trim() ||
-    (env.REPLICATE_API_TOKEN || '').trim();
-
-  if (!replicateToken) {
-    return new Response(
-      JSON.stringify({
-        error:
-          'Token da Replicate não encontrado. Informe seu Replicate API Token no botão "Servidor" ou configure REPLICATE_API_TOKEN na Cloudflare.'
-      }),
-      { status: 400, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
+  const provider = (formData.get('provider') || 'groq').toString().trim().toLowerCase();
+  const language = (formData.get('language') || 'pt').toString().trim().toLowerCase();
+  const model = (formData.get('model') || 'whisper-large-v3').toString().trim();
+  const highlightWords =
+    (formData.get('highlight_words') || 'false').toString().toLowerCase() === 'true';
+  const maxLineWidth = parseInt((formData.get('max_line_width') || '42').toString(), 10) || 42;
+  const refineGemini =
+    (formData.get('refine_with_gemini') || 'false').toString().toLowerCase() === 'true';
 
   const file = formData.get('file');
   if (!file || typeof file === 'string') {
@@ -152,97 +183,192 @@ export async function onRequestPost({ request, env }) {
     });
   }
 
-  const language = (formData.get('language') || 'pt').toString().trim().toLowerCase();
-  const highlightWords =
-    (formData.get('highlight_words') || 'false').toString().toLowerCase() === 'true';
-  const maxLineWidth = parseInt((formData.get('max_line_width') || '42').toString(), 10) || 42;
-  const refineGemini =
-    (formData.get('refine_with_gemini') || 'false').toString().toLowerCase() === 'true';
+  let srt = '';
 
-  // 1. Upload audio to Replicate Files API
-  const uploadForm = new FormData();
-  uploadForm.append('content', file, file.name || 'audio.mp3');
+  // 1. CLOUDFLARE WORKERS AI (Free tier: 10,000 Neurons/day)
+  if (provider === 'cloudflare') {
+    if (!env.AI) {
+      return new Response(
+        JSON.stringify({
+          error:
+            'Binding "AI" não configurado. Na Cloudflare Pages, vá em Settings → Bindings → Add → Workers AI com o nome "AI".'
+        }),
+        { status: 503, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
 
-  const fileResp = await fetch('https://api.replicate.com/v1/files', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${replicateToken}` },
-    body: uploadForm
-  });
+    const buffer = await file.arrayBuffer();
+    const base64Audio = arrayBufferToBase64(buffer);
 
-  if (!fileResp.ok) {
-    const errText = await fileResp.text();
-    return new Response(
-      JSON.stringify({ error: `Falha ao enviar áudio para Replicate: ${errText}` }),
-      { status: fileResp.status, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
-
-  const fileJson = await fileResp.json();
-  const audioUrl = fileJson?.urls?.get;
-  if (!audioUrl) {
-    return new Response(
-      JSON.stringify({ error: 'Replicate não retornou URL do arquivo.' }),
-      { status: 502, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
-
-  // 2. Create WhisperX prediction on Replicate
-  const predResp = await fetch('https://api.replicate.com/v1/predictions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${replicateToken}`,
-      'Content-Type': 'application/json',
-      Prefer: 'wait=55'
-    },
-    body: JSON.stringify({
-      version: REPLICATE_WHISPERX_VERSION,
-      input: {
-        audio_file: audioUrl,
-        language,
-        align_output: true,
-        batch_size: 64,
-        temperature: 0
-      }
-    })
-  });
-
-  if (!predResp.ok) {
-    const errText = await predResp.text();
-    return new Response(
-      JSON.stringify({ error: `Erro ao iniciar WhisperX na Replicate: ${errText}` }),
-      { status: predResp.status, headers: { 'Content-Type': 'application/json' } }
-    );
-  }
-
-  let prediction = await predResp.json();
-
-  // 3. Poll if not yet finished
-  let attempts = 0;
-  while (
-    prediction.status !== 'succeeded' &&
-    prediction.status !== 'failed' &&
-    prediction.status !== 'canceled' &&
-    attempts < 35
-  ) {
-    await new Promise((r) => setTimeout(r, 2000));
-    const pollResp = await fetch(prediction.urls.get, {
-      headers: { Authorization: `Bearer ${replicateToken}` }
+    const aiResp = await env.AI.run('@cf/openai/whisper-large-v3-turbo', {
+      audio: base64Audio,
+      language,
+      task: 'transcribe'
     });
-    prediction = await pollResp.json();
-    attempts++;
-  }
 
-  if (prediction.status !== 'succeeded') {
-    return new Response(
-      JSON.stringify({
-        error: prediction.error || `Transcrição terminou com status: ${prediction.status}`
-      }),
-      { status: 502, headers: { 'Content-Type': 'application/json' } }
+    if (Array.isArray(aiResp?.segments) && aiResp.segments.length > 0) {
+      srt = segmentsToSrt(aiResp.segments, aiResp.words || [], highlightWords, maxLineWidth);
+    } else if (aiResp?.vtt) {
+      srt = vttToSrt(aiResp.vtt);
+    } else if (aiResp?.text) {
+      srt = `1\n00:00:00,000 --> 00:00:10,000\n${aiResp.text.trim()}\n`;
+    } else {
+      return new Response(
+        JSON.stringify({ error: 'Cloudflare Workers AI não retornou segmentos de legenda.' }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+  }
+  // 2. GROQ API (Free tier, no credit card, ultra fast)
+  else if (provider === 'groq') {
+    const groqKey =
+      (formData.get('groq_api_key') || '').toString().trim() ||
+      (env.GROQ_API_KEY || '').trim();
+
+    if (!groqKey) {
+      return new Response(
+        JSON.stringify({
+          error:
+            'Chave da Groq não informada. Crie uma grátis em console.groq.com e cole em "API / Provedor".'
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const groqModel =
+      model === 'whisper-large-v3-turbo' ? 'whisper-large-v3-turbo' : 'whisper-large-v3';
+
+    const groqForm = new FormData();
+    groqForm.append('file', file, file.name || 'audio.mp3');
+    groqForm.append('model', groqModel);
+    groqForm.append('language', language);
+    groqForm.append('response_format', 'verbose_json');
+    groqForm.append('timestamp_granularities[]', 'segment');
+    groqForm.append('timestamp_granularities[]', 'word');
+
+    const groqResp = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${groqKey}` },
+      body: groqForm
+    });
+
+    if (!groqResp.ok) {
+      const errText = await groqResp.text();
+      return new Response(
+        JSON.stringify({ error: `Erro na Groq API (${groqResp.status}): ${errText}` }),
+        { status: groqResp.status, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const groqData = await groqResp.json();
+    srt = segmentsToSrt(
+      groqData.segments || [],
+      groqData.words || [],
+      highlightWords,
+      maxLineWidth
     );
   }
+  // 3. REPLICATE WHISPERX (Paid GPU A100)
+  else if (provider === 'replicate') {
+    const replicateToken =
+      (formData.get('replicate_token') || '').toString().trim() ||
+      (env.REPLICATE_API_TOKEN || '').trim();
 
-  const segments = prediction.output?.segments || [];
-  let srt = segmentsToSrt(segments, highlightWords, maxLineWidth);
+    if (!replicateToken) {
+      return new Response(
+        JSON.stringify({ error: 'Token da Replicate não informado.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const uploadForm = new FormData();
+    uploadForm.append('content', file, file.name || 'audio.mp3');
+    const fileResp = await fetch('https://api.replicate.com/v1/files', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${replicateToken}` },
+      body: uploadForm
+    });
+
+    if (!fileResp.ok) {
+      const errText = await fileResp.text();
+      return new Response(
+        JSON.stringify({ error: `Falha ao enviar áudio para Replicate: ${errText}` }),
+        { status: fileResp.status, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const fileJson = await fileResp.json();
+    const audioUrl = fileJson?.urls?.get;
+
+    const predResp = await fetch('https://api.replicate.com/v1/predictions', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${replicateToken}`,
+        'Content-Type': 'application/json',
+        Prefer: 'wait=55'
+      },
+      body: JSON.stringify({
+        version: REPLICATE_WHISPERX_VERSION,
+        input: {
+          audio_file: audioUrl,
+          language,
+          align_output: true,
+          batch_size: 64,
+          temperature: 0
+        }
+      })
+    });
+
+    if (!predResp.ok) {
+      const errText = await predResp.text();
+      return new Response(
+        JSON.stringify({ error: `Erro ao iniciar Replicate: ${errText}` }),
+        { status: predResp.status, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    let prediction = await predResp.json();
+    let attempts = 0;
+    while (
+      prediction.status !== 'succeeded' &&
+      prediction.status !== 'failed' &&
+      prediction.status !== 'canceled' &&
+      attempts < 35
+    ) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const pollResp = await fetch(prediction.urls.get, {
+        headers: { Authorization: `Bearer ${replicateToken}` }
+      });
+      prediction = await pollResp.json();
+      attempts++;
+    }
+
+    if (prediction.status !== 'succeeded') {
+      return new Response(
+        JSON.stringify({ error: prediction.error || `Status Replicate: ${prediction.status}` }),
+        { status: 502, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    srt = segmentsToSrt(prediction.output?.segments || [], [], highlightWords, maxLineWidth);
+  }
+  // 4. CUSTOM BACKEND (Modal / Docker)
+  else if (provider === 'custom' && env.WHISPERX_BACKEND_URL) {
+    const backend = env.WHISPERX_BACKEND_URL.replace(/\/+$/, '');
+    const resp = await fetch(`${backend}/transcribe`, { method: 'POST', body: formData });
+    return new Response(resp.body, {
+      status: resp.status,
+      headers: {
+        'Content-Type': resp.headers.get('content-type') || 'application/json',
+        'Access-Control-Allow-Origin': '*'
+      }
+    });
+  } else {
+    return new Response(JSON.stringify({ error: `Provedor desconhecido: ${provider}` }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
 
   if (refineGemini) {
     const geminiKey =
@@ -252,11 +378,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   return new Response(
-    JSON.stringify({
-      srt,
-      language: prediction.output?.detected_language || language,
-      provider: 'replicate-whisperx'
-    }),
+    JSON.stringify({ srt, language, provider }),
     {
       status: 200,
       headers: {

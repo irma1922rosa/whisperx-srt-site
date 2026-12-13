@@ -49,18 +49,18 @@
         </div>
         <div class="min-w-0">
           <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">WhisperX SRT Studio</h1>
-          <p class="text-xs text-zinc-400 truncate hidden sm:block">Sincronização palavra-por-palavra • PT-BR, EN, ES</p>
+          <p class="text-xs text-zinc-400 truncate hidden sm:block">Groq Grátis • Cloudflare Workers AI • PT-BR, EN, ES</p>
         </div>
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
         <span id="serverStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300">
-          <span id="serverStatusDot" class="w-2 h-2 rounded-full bg-indigo-400"></span>
-          <span id="serverStatusText">Replicate WhisperX</span>
+          <span id="serverStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="serverStatusText">Groq (Grátis)</span>
         </span>
         <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition">
-          <i data-lucide="key-round" class="w-4 h-4"></i>
-          <span class="hidden sm:inline">API / Servidor</span>
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">API / Provedor</span>
         </button>
       </div>
     </div>
@@ -109,9 +109,20 @@
         </div>
       </div>
 
-      <!-- WhisperX Configuration Card -->
+      <!-- Configuration Card -->
       <div class="rounded-2xl bg-zinc-900/60 border border-zinc-800/90 p-5 shadow-xl flex flex-col gap-4">
-        <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">2. Configurações WhisperX</h2>
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">2. Configurações</h2>
+
+        <!-- Provider Quick Switch -->
+        <div>
+          <label for="providerSelect" class="block text-xs font-medium text-zinc-400 mb-1.5">Motor de Transcrição</label>
+          <select id="providerSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
+            <option value="groq">Groq API (Grátis • Recomendado)</option>
+            <option value="cloudflare">Cloudflare Workers AI (Grátis • Na conta)</option>
+            <option value="replicate">Replicate WhisperX (Pago • A100)</option>
+            <option value="demo">Modo Demo Local (Sem API)</option>
+          </select>
+        </div>
 
         <!-- Language Selector -->
         <div>
@@ -135,11 +146,10 @@
         <!-- Model & Max Line Length -->
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label for="modelSelect" class="block text-xs font-medium text-zinc-400 mb-1.5">Modelo WhisperX</label>
+            <label for="modelSelect" class="block text-xs font-medium text-zinc-400 mb-1.5">Modelo Whisper</label>
             <select id="modelSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
-              <option value="large-v3" selected>large-v3 (Replicate A100)</option>
-              <option value="large-v3-turbo">large-v3-turbo (Backend)</option>
-              <option value="medium">medium (Backend)</option>
+              <option value="whisper-large-v3" selected>large-v3 (Máxima precisão)</option>
+              <option value="whisper-large-v3-turbo">large-v3-turbo (Mais rápido)</option>
             </select>
           </div>
           <div>
@@ -161,7 +171,7 @@
           <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 cursor-pointer">
             <div>
               <p class="text-sm font-medium text-zinc-200">Refinar texto com Gemini</p>
-              <p class="text-xs text-zinc-400">Corrige pontuação e nomes mantendo os tempos do WhisperX</p>
+              <p class="text-xs text-zinc-400">Corrige pontuação e nomes mantendo os tempos</p>
             </div>
             <input id="geminiRefineToggle" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer" />
           </label>
@@ -218,7 +228,7 @@
           </div>
           <p class="text-sm font-medium text-zinc-300">Nenhuma legenda gerada ainda</p>
           <p class="text-xs text-zinc-500 max-w-sm mt-1">
-            Envie um áudio e clique em <strong>Gerar Legenda .SRT</strong>, ou clique em <strong>Testar exemplo</strong> para ver a sincronização funcionando.
+            Escolha <strong>Groq (Grátis)</strong> ou <strong>Cloudflare Workers AI</strong>, envie um áudio e clique em <strong>Gerar Legenda .SRT</strong>.
           </p>
         </div>
 
@@ -237,48 +247,45 @@
     <span id="toastMsg">Mensagem</span>
   </div>
 
-  <!-- Server / Replicate Settings Modal -->
+  <!-- Settings Modal -->
   <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h3 class="text-base font-semibold text-zinc-100">Configurar Replicate / Servidor</h3>
+        <h3 class="text-base font-semibold text-zinc-100">Configurar Chaves de API</h3>
         <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <p class="text-xs text-zinc-400 leading-relaxed mb-4">
-        Cole seu <strong>Replicate API Token</strong> abaixo para rodar o <code class="text-indigo-300">victor-upmeet/whisperx</code> direto em GPU A100 (~10s por áudio, sem precisar subir servidor próprio). Se você configurou <code class="text-indigo-300">REPLICATE_API_TOKEN</code> na Cloudflare, pode deixar em branco.
+        Para usar a <strong>Groq de graça</strong>, crie uma chave em <code class="text-indigo-300">console.groq.com</code> e cole abaixo. Para usar a <strong>Cloudflare Workers AI</strong>, não precisa de chave aqui — basta ativar o Binding <code class="text-indigo-300">AI</code> nas configurações do projeto na Cloudflare.
       </p>
 
       <div class="space-y-3">
         <div>
-          <label for="replicateTokenInput" class="block text-xs font-medium text-zinc-300 mb-1">Replicate API Token (opcional se já estiver na Cloudflare)</label>
-          <input id="replicateTokenInput" type="password" placeholder="r8_..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+          <label for="groqKeyInput" class="block text-xs font-medium text-zinc-300 mb-1">Groq API Key (Grátis • gsk_...)</label>
+          <input id="groqKeyInput" type="password" placeholder="gsk_..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
-          <label for="geminiKeyInput" class="block text-xs font-medium text-zinc-300 mb-1">Gemini API Key (opcional, para refinar pontuação)</label>
+          <label for="geminiKeyInput" class="block text-xs font-medium text-zinc-300 mb-1">Gemini API Key (Opcional • para refinar pontuação)</label>
           <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
-          <label for="backendUrlInput" class="block text-xs font-medium text-zinc-300 mb-1">URL de Servidor Próprio (opcional — substitui Replicate)</label>
-          <input id="backendUrlInput" type="url" placeholder="https://seu-servidor/transcribe" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+          <label for="replicateTokenInput" class="block text-xs font-medium text-zinc-300 mb-1">Replicate API Token (Opcional • pago)</label>
+          <input id="replicateTokenInput" type="password" placeholder="r8_..." class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
-          <label for="apiModeSelect" class="block text-xs font-medium text-zinc-300 mb-1">Modo de Operação</label>
-          <select id="apiModeSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
-            <option value="auto">Automático (Replicate / Proxy Cloudflare)</option>
-            <option value="demo">Modo Demo Local (sem API)</option>
-          </select>
+          <label for="backendUrlInput" class="block text-xs font-medium text-zinc-300 mb-1">URL de Servidor Próprio (Opcional)</label>
+          <input id="backendUrlInput" type="url" placeholder="https://seu-servidor/transcribe" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
         </div>
       </div>
 
       <div class="mt-6 flex items-center justify-end gap-2">
         <button id="testServerBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
-          Testar Conexão
+          Verificar Proxy
         </button>
         <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
           Salvar
@@ -292,13 +299,14 @@
       const state = {
         file: null,
         language: 'pt',
+        provider: 'groq',
         srtText: '',
         segments: [],
         viewMode: 'visual',
         backendUrl: '',
+        groqKey: '',
         replicateToken: '',
         geminiKey: '',
-        apiMode: 'auto',
         timerInterval: null
       };
 
@@ -311,13 +319,13 @@
         clearFileBtn: document.getElementById('clearFileBtn'),
         audioPreviewBox: document.getElementById('audioPreviewBox'),
         audioPlayer: document.getElementById('audioPlayer'),
+        providerSelect: document.getElementById('providerSelect'),
         langBtns: document.querySelectorAll('.lang-btn'),
         modelSelect: document.getElementById('modelSelect'),
         maxLineChars: document.getElementById('maxLineChars'),
         highlightWordsToggle: document.getElementById('highlightWordsToggle'),
         geminiRefineToggle: document.getElementById('geminiRefineToggle'),
         transcribeBtn: document.getElementById('transcribeBtn'),
-        transcribeBtnText: document.getElementById('transcribeBtnText'),
         progressBox: document.getElementById('progressBox'),
         progressLabel: document.getElementById('progressLabel'),
         progressTimer: document.getElementById('progressTimer'),
@@ -333,10 +341,10 @@
         openSettingsBtn: document.getElementById('openSettingsBtn'),
         closeSettingsBtn: document.getElementById('closeSettingsBtn'),
         settingsModal: document.getElementById('settingsModal'),
+        groqKeyInput: document.getElementById('groqKeyInput'),
         replicateTokenInput: document.getElementById('replicateTokenInput'),
         geminiKeyInput: document.getElementById('geminiKeyInput'),
         backendUrlInput: document.getElementById('backendUrlInput'),
-        apiModeSelect: document.getElementById('apiModeSelect'),
         saveSettingsBtn: document.getElementById('saveSettingsBtn'),
         testServerBtn: document.getElementById('testServerBtn'),
         serverStatusDot: document.getElementById('serverStatusDot'),
@@ -354,33 +362,31 @@
 
       function loadSettings() {
         try {
+          state.provider = localStorage.getItem('wx_provider') || 'groq';
           state.backendUrl = localStorage.getItem('wx_backend_url') || '';
+          state.groqKey = localStorage.getItem('wx_groq_key') || '';
           state.replicateToken = localStorage.getItem('wx_replicate_token') || '';
           state.geminiKey = localStorage.getItem('wx_gemini_key') || '';
-          state.apiMode = localStorage.getItem('wx_api_mode') || 'auto';
-        } catch (e) {
-          state.backendUrl = '';
-          state.replicateToken = '';
-          state.geminiKey = '';
-          state.apiMode = 'auto';
-        }
+        } catch (e) {}
+        el.providerSelect.value = state.provider;
         el.backendUrlInput.value = state.backendUrl;
+        el.groqKeyInput.value = state.groqKey;
         el.replicateTokenInput.value = state.replicateToken;
         el.geminiKeyInput.value = state.geminiKey;
-        el.apiModeSelect.value = state.apiMode;
         updateStatusBadge();
       }
 
       function saveSettings() {
         state.backendUrl = el.backendUrlInput.value.trim().replace(/\/+$/, '');
+        state.groqKey = el.groqKeyInput.value.trim();
         state.replicateToken = el.replicateTokenInput.value.trim();
         state.geminiKey = el.geminiKeyInput.value.trim();
-        state.apiMode = el.apiModeSelect.value;
         try {
+          localStorage.setItem('wx_provider', state.provider);
           localStorage.setItem('wx_backend_url', state.backendUrl);
+          localStorage.setItem('wx_groq_key', state.groqKey);
           localStorage.setItem('wx_replicate_token', state.replicateToken);
           localStorage.setItem('wx_gemini_key', state.geminiKey);
-          localStorage.setItem('wx_api_mode', state.apiMode);
         } catch (e) {}
         updateStatusBadge();
         el.settingsModal.classList.add('hidden');
@@ -388,19 +394,15 @@
       }
 
       function updateStatusBadge() {
-        if (state.apiMode === 'demo') {
-          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-          el.serverStatusText.textContent = 'Modo Demo';
-        } else if (state.backendUrl) {
-          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          el.serverStatusText.textContent = 'Servidor Próprio';
-        } else if (state.replicateToken) {
-          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-          el.serverStatusText.textContent = 'Replicate Pronto';
-        } else {
-          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-indigo-400';
-          el.serverStatusText.textContent = 'Replicate / Proxy';
-        }
+        const labels = {
+          groq: ['bg-emerald-400', state.groqKey ? 'Groq (Pronto)' : 'Groq (Grátis)'],
+          cloudflare: ['bg-orange-400', 'Cloudflare AI (Grátis)'],
+          replicate: ['bg-indigo-400', 'Replicate WhisperX'],
+          demo: ['bg-amber-400', 'Modo Demo']
+        };
+        const [dotColor, text] = labels[state.provider] || labels.groq;
+        el.serverStatusDot.className = `w-2 h-2 rounded-full ${dotColor}`;
+        el.serverStatusText.textContent = text;
       }
 
       function formatBytes(bytes) {
@@ -518,18 +520,18 @@
       function buildDemoSrt(lang, highlight) {
         const samples = {
           pt: [
-            ['00:00:00,120', '00:00:01,450', highlight ? '<u>Bem-vindo</u> ao WhisperX' : 'Bem-vindo ao WhisperX'],
-            ['00:00:01,450', '00:00:03,200', highlight ? 'Bem-vindo <u>ao</u> WhisperX' : 'sincronizado na nuvem.'],
+            ['00:00:00,120', '00:00:01,450', highlight ? '<u>Bem-vindo</u> ao Estúdio' : 'Bem-vindo ao Estúdio'],
+            ['00:00:01,450', '00:00:03,200', highlight ? 'Bem-vindo <u>ao</u> Estúdio' : 'sincronizado na nuvem.'],
             ['00:00:03,250', '00:00:06,400', highlight ? 'Legendas em <u>Português</u> do Brasil com precisão.' : 'Legendas em Português do Brasil com precisão.']
           ],
           en: [
-            ['00:00:00,150', '00:00:01,600', highlight ? '<u>Welcome</u> to WhisperX' : 'Welcome to WhisperX'],
-            ['00:00:01,600', '00:00:03,400', highlight ? 'Welcome to <u>WhisperX</u>' : 'running fast in the cloud.'],
-            ['00:00:03,450', '00:00:06,100', highlight ? 'Word-level <u>forced</u> alignment for SRT.' : 'Word-level forced alignment for SRT.']
+            ['00:00:00,150', '00:00:01,600', highlight ? '<u>Welcome</u> to SRT Studio' : 'Welcome to SRT Studio'],
+            ['00:00:01,600', '00:00:03,400', highlight ? 'Welcome to <u>SRT</u> Studio' : 'running fast in the cloud.'],
+            ['00:00:03,450', '00:00:06,100', highlight ? 'Word-level <u>timestamps</u> for SRT.' : 'Word-level timestamps for SRT.']
           ],
           es: [
-            ['00:00:00,140', '00:00:01,550', highlight ? '<u>Bienvenido</u> a WhisperX' : 'Bienvenido a WhisperX'],
-            ['00:00:01,550', '00:00:03,350', highlight ? 'Bienvenido a <u>WhisperX</u>' : 'en la nube sin esperas.'],
+            ['00:00:00,140', '00:00:01,550', highlight ? '<u>Bienvenido</u> a SRT Studio' : 'Bienvenido a SRT Studio'],
+            ['00:00:01,550', '00:00:03,350', highlight ? 'Bienvenido a <u>SRT</u> Studio' : 'en la nube sin esperas.'],
             ['00:00:03,400', '00:00:06,200', highlight ? 'Subtítulos <u>sincronizados</u> en español.' : 'Subtítulos sincronizados en español.']
           ]
         };
@@ -542,14 +544,15 @@
         const geminiRefine = el.geminiRefineToggle.checked;
         const model = el.modelSelect.value;
         const maxLineChars = parseInt(el.maxLineChars.value, 10) || 42;
+        const provider = state.provider;
 
-        if (state.apiMode === 'demo') {
+        if (provider === 'demo') {
           startProgress('Gerando demonstração...');
           setTimeout(() => {
             stopProgress();
             renderResult(buildDemoSrt(state.language, highlight));
             showToast('Exemplo .SRT gerado (Modo Demo).');
-          }, 700);
+          }, 600);
           return;
         }
 
@@ -564,15 +567,17 @@
 
         const formData = new FormData();
         formData.append('file', state.file);
+        formData.append('provider', state.backendUrl ? 'custom' : provider);
         formData.append('language', state.language);
         formData.append('model', model);
         formData.append('highlight_words', String(highlight));
         formData.append('max_line_width', String(maxLineChars));
         formData.append('refine_with_gemini', String(geminiRefine));
+        if (state.groqKey) formData.append('groq_api_key', state.groqKey);
         if (state.replicateToken) formData.append('replicate_token', state.replicateToken);
         if (state.geminiKey) formData.append('gemini_api_key', state.geminiKey);
 
-        startProgress('Transcrevendo com WhisperX na nuvem...');
+        startProgress(`Transcrevendo via ${provider.toUpperCase()}...`);
         el.transcribeBtn.disabled = true;
 
         try {
@@ -630,7 +635,14 @@
         el.progressBox.classList.add('hidden');
       }
 
-      // Event Listeners
+      el.providerSelect.addEventListener('change', e => {
+        state.provider = e.target.value;
+        try {
+          localStorage.setItem('wx_provider', state.provider);
+        } catch (err) {}
+        updateStatusBadge();
+      });
+
       el.dropZone.addEventListener('dragover', e => {
         e.preventDefault();
         el.dropZone.classList.add('drop-active');
@@ -703,12 +715,13 @@
         try {
           const res = await fetch(healthUrl, { method: 'GET' });
           if (res.ok) {
-            showToast('Conexão OK! Proxy/Servidor respondeu.');
+            const data = await res.json().catch(() => ({}));
+            showToast(`Proxy OK! Cloudflare AI: ${data.cloudflare_ai ? 'Ativo' : 'Desativado'}`);
           } else {
             showToast(`Servidor respondeu com status ${res.status}.`);
           }
         } catch (err) {
-          showToast('Não foi possível alcançar o servidor.');
+          showToast('Não foi possível alcançar o proxy.');
         }
       });
 

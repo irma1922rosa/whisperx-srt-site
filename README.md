@@ -1,22 +1,20 @@
-# WhisperX SRT Studio (Cloudflare Pages + Replicate)
+# WhisperX SRT Studio (Cloudflare Pages + Groq Grátis + Cloudflare AI Grátis)
 
-Site pronto para enviar ao GitHub e hospedar na **Cloudflare Pages**, rodando **WhisperX `large-v3` com alinhamento palavra-por-palavra (`align_output: true`)** direto pela API da **Replicate** (GPU A100, sem precisar subir servidor Python próprio).
-
-Suporta legendas `.srt` em:
-- **Português (Brasil)** (`pt`)
-- **Inglês** (`en`)
-- **Espanhol** (`es`)
-
-Inclui também **Destacar palavra ativa** (`--highlight_words True`) e **Refinar texto com Gemini**.
+Site pronto para enviar ao GitHub e hospedar na **Cloudflare Pages**, com suporte gratuito a legendas `.srt` em **Português (Brasil)** (`pt`), **Inglês** (`en`) e **Espanhol** (`es`), além de destaque por palavra (`--highlight_words`) e refinamento opcional com Gemini.
 
 ---
 
-## Como colocar no ar (sem servidor próprio)
+## Opção 1 — Groq API (Grátis, sem cartão, recomendado)
 
-1. Crie uma conta na [Replicate](https://replicate.com) e gere um **API Token** (`r8_...`).
-2. Suba este projeto para o GitHub e conecte na **Cloudflare Pages** com:
-   - **Build command:** *(em branco)*
-   - **Build output directory:** `public`
-3. Depois do deploy, você tem duas opções:
-   - **Opção A (para todos os visitantes usarem sem digitar nada):** na Cloudflare Pages, vá em **Settings → Variables and Secrets → Add**, adicione `REPLICATE_API_TOKEN` (e opcionalmente `GEMINI_API_KEY`) e faça **Retry deployment**.
-   - **Opção B (sem editar nada na Cloudflare):** abra o site publicado, clique em **API / Servidor** no canto superior direito e cole seu token `r8_...` lá.
+1. Crie uma chave gratuita em [console.groq.com](https://console.groq.com) (começa com `gsk_...`).
+2. Abra o site publicado, clique em **API / Provedor** no topo, cole sua chave `gsk_...` e clique em **Salvar**.
+   *(Opcional: para ninguém precisar digitar chave, adicione `GROQ_API_KEY` em **Settings → Variables and Secrets** na Cloudflare Pages e faça **Retry deployment**.)*
+
+---
+
+## Opção 2 — Cloudflare Workers AI (Grátis, 100% dentro da Cloudflare)
+
+1. No painel do projeto na **Cloudflare Pages**, vá em **Settings → Bindings → Add → Workers AI**.
+2. Em **Variable name**, digite exatamente **`AI`** e salve.
+3. Faça um **Retry deployment** para ativar o binding.
+4. No site, selecione **Cloudflare Workers AI (Grátis • Na conta)** em **Motor de Transcrição**.
