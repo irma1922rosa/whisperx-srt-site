@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhisperX SRT Studio — Legendas Sincronizadas (PT-BR, EN, ES)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .drop-active {
+      border-color: #6366f1 !important;
+      background-color: rgba(99, 102, 241, 0.08) !important;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #52525b;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 antialiased">
+
+  <!-- Top Navbar -->
+  <header class="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400 shrink-0">
+          <i data-lucide="captions" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-semibold tracking-tight truncate">WhisperX SRT Studio</h1>
+          <p class="text-xs text-zinc-400 truncate hidden sm:block">Sincronização palavra-por-palavra • PT-BR, EN, ES</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="serverStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-zinc-900 border border-zinc-800 text-zinc-300">
+          <span id="serverStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="serverStatusText">Modo Demo / Configurar</span>
+        </span>
+        <button id="openSettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Servidor</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Upload & Controls -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+      <!-- Upload Card -->
+      <div class="rounded-2xl bg-zinc-900/60 border border-zinc-800/90 p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">1. Áudio ou Vídeo</h2>
+          <button id="loadDemoBtn" type="button" class="text-xs font-medium text-indigo-400 hover:text-indigo-300 transition underline underline-offset-2">
+            Testar exemplo
+          </button>
+        </div>
+
+        <label id="dropZone" for="audioFileInput" class="flex flex-col items-center justify-center border-2 border-dashed border-zinc-700 hover:border-indigo-500/70 rounded-xl p-6 text-center cursor-pointer transition bg-zinc-950/50">
+          <input id="audioFileInput" type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.mp4,.webm" class="hidden" />
+          <div class="w-11 h-11 rounded-full bg-zinc-800/80 flex items-center justify-center text-indigo-400 mb-3">
+            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-medium text-zinc-200">Arraste seu arquivo ou clique para enviar</p>
+          <p class="text-xs text-zinc-400 mt-1">MP3, WAV, M4A, OGG, MP4, WEBM</p>
+        </label>
+
+        <!-- Selected File Info -->
+        <div id="fileInfoBox" class="hidden mt-3 p-3 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <i data-lucide="file-audio" class="w-5 h-5 text-indigo-400 shrink-0"></i>
+            <div class="min-w-0">
+              <p id="fileNameLabel" class="text-sm font-medium text-zinc-100 truncate">audio.mp3</p>
+              <p id="fileSizeLabel" class="text-xs text-zinc-400">0 MB</p>
+            </div>
+          </div>
+          <button id="clearFileBtn" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-zinc-900 transition" title="Remover arquivo">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Audio Player Preview -->
+        <div id="audioPreviewBox" class="hidden mt-3">
+          <audio id="audioPlayer" controls class="w-full h-10 rounded-lg"></audio>
+        </div>
+      </div>
+
+      <!-- WhisperX Configuration Card -->
+      <div class="rounded-2xl bg-zinc-900/60 border border-zinc-800/90 p-5 shadow-xl flex flex-col gap-4">
+        <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">2. Configurações WhisperX</h2>
+
+        <!-- Language Selector -->
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-2">Idioma do Áudio</label>
+          <div class="grid grid-cols-3 gap-2" id="languageGroup">
+            <button type="button" data-lang="pt" class="lang-btn px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition flex flex-col items-center gap-1 border-indigo-500 bg-indigo-600/20 text-indigo-200">
+              <span>🇧🇷 PT-BR</span>
+              <span class="text-[11px] text-indigo-300/80">Português</span>
+            </button>
+            <button type="button" data-lang="en" class="lang-btn px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition flex flex-col items-center gap-1 border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700">
+              <span>🇺🇸 EN</span>
+              <span class="text-[11px] text-zinc-400">Inglês</span>
+            </button>
+            <button type="button" data-lang="es" class="lang-btn px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition flex flex-col items-center gap-1 border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700">
+              <span>🇪🇸 ES</span>
+              <span class="text-[11px] text-zinc-400">Espanhol</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Model & Max Line Length -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modelSelect" class="block text-xs font-medium text-zinc-400 mb-1.5">Modelo WhisperX</label>
+            <select id="modelSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
+              <option value="large-v3" selected>large-v3 (Máxima precisão)</option>
+              <option value="large-v3-turbo">large-v3-turbo (Mais rápido)</option>
+              <option value="medium">medium (Leve)</option>
+            </select>
+          </div>
+          <div>
+            <label for="maxLineChars" class="block text-xs font-medium text-zinc-400 mb-1.5">Máx. caracteres/linha</label>
+            <input id="maxLineChars" type="number" min="20" max="84" value="42" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="flex flex-col gap-2.5 pt-1">
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 cursor-pointer">
+            <div>
+              <p class="text-sm font-medium text-zinc-200">Destacar palavra ativa</p>
+              <p class="text-xs text-zinc-400">Equivalente a <code class="text-indigo-300">--highlight_words True</code></p>
+            </div>
+            <input id="highlightWordsToggle" type="checkbox" checked class="w-4 h-4 accent-indigo-500 rounded cursor-pointer" />
+          </label>
+
+          <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-zinc-950/70 border border-zinc-800/80 cursor-pointer">
+            <div>
+              <p class="text-sm font-medium text-zinc-200">Refinar texto com Gemini</p>
+              <p class="text-xs text-zinc-400">Corrige pontuação e nomes mantendo os tempos do WhisperX</p>
+            </div>
+            <input id="geminiRefineToggle" type="checkbox" class="w-4 h-4 accent-indigo-500 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- Generate Button -->
+        <button id="transcribeBtn" type="button" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span id="transcribeBtnText">Gerar Legenda .SRT</span>
+        </button>
+
+        <!-- Progress / Status -->
+        <div id="progressBox" class="hidden rounded-xl bg-zinc-950 border border-zinc-800 p-3">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span id="progressLabel" class="text-zinc-300 font-medium">Processando áudio...</span>
+            <span id="progressTimer" class="text-zinc-400 font-mono-code">0.0s</span>
+          </div>
+          <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-indigo-500 rounded-full transition-all duration-300 w-1/3 animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: SRT Output & Live Sync Preview -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+      <div class="rounded-2xl bg-zinc-900/60 border border-zinc-800/90 p-5 shadow-xl flex-1 flex flex-col min-h-[500px]">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-zinc-300">3. Resultado .SRT</h2>
+            <span id="segmentCountBadge" class="hidden px-2 py-0.5 rounded-md text-xs font-medium bg-zinc-800 text-zinc-300">0 blocos</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="inline-flex rounded-lg bg-zinc-950 p-0.5 border border-zinc-800">
+              <button id="tabVisualBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-800 text-zinc-100 transition">Visual</button>
+              <button id="tabRawBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition">Código .SRT</button>
+            </div>
+            <button id="copySrtBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:cursor-not-allowed text-zinc-200 transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>Copiar</span>
+            </button>
+            <button id="downloadSrtBtn" type="button" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Baixar .SRT</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyResultState" class="flex-1 flex flex-col items-center justify-center text-center p-8 border border-dashed border-zinc-800 rounded-xl bg-zinc-950/40">
+          <div class="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500 mb-3">
+            <i data-lucide="subtitles" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-medium text-zinc-300">Nenhuma legenda gerada ainda</p>
+          <p class="text-xs text-zinc-500 max-w-sm mt-1">
+            Envie um áudio e clique em <strong>Gerar Legenda .SRT</strong>, ou clique em <strong>Testar exemplo</strong> para ver a sincronização funcionando.
+          </p>
+        </div>
+
+        <!-- Visual Timeline List -->
+        <div id="visualResultBox" class="hidden flex-1 overflow-y-auto space-y-2 pr-1 max-h-[540px]"></div>
+
+        <!-- Raw SRT Editor -->
+        <textarea id="rawSrtTextarea" class="hidden flex-1 w-full rounded-xl bg-zinc-950 border border-zinc-800 p-4 font-mono-code text-xs sm:text-sm text-zinc-200 leading-relaxed focus:outline-none focus:border-indigo-500 resize-none min-h-[460px]" spellcheck="false"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toastEl" class="fixed bottom-5 right-5 z-50 hidden max-w-sm px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-sm text-zinc-100 shadow-2xl flex items-center gap-2.5">
+    <i data-lucide="info" class="w-4 h-4 text-indigo-400 shrink-0"></i>
+    <span id="toastMsg">Mensagem</span>
+  </div>
+
+  <!-- Server Settings Modal -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-zinc-900 border border-zinc-800 p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-semibold text-zinc-100">Configurar Servidor WhisperX</h3>
+        <button id="closeSettingsBtn" type="button" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-zinc-400 leading-relaxed mb-4">
+        O site hospedado na Cloudflare Pages envia o áudio para o seu servidor Python/GPU (Modal, Hugging Face Spaces ou VPS) onde o <code class="text-indigo-300">whisperx</code> roda em segundos. Se você configurou a variável <code class="text-indigo-300">WHISPERX_BACKEND_URL</code> na Cloudflare, deixe em branco para usar <code class="text-zinc-200">/api/transcribe</code> automaticamente.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="backendUrlInput" class="block text-xs font-medium text-zinc-300 mb-1">URL do Backend (opcional se usar proxy /api/transcribe)</label>
+          <input id="backendUrlInput" type="url" placeholder="https://seu-usuario--whisperx-srt-api.modal.run/transcribe" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label for="apiModeSelect" class="block text-xs font-medium text-zinc-300 mb-1">Modo de Operação</label>
+          <select id="apiModeSelect" class="w-full rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-indigo-500">
+            <option value="auto">Automático (/api/transcribe ou URL acima)</option>
+            <option value="demo">Modo Demo Local (sem servidor)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center justify-end gap-2">
+        <button id="testServerBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+          Testar Conexão
+        </button>
+        <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+          Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const state = {
+        file: null,
+        language: 'pt',
+        srtText: '',
+        segments: [],
+        viewMode: 'visual',
+        backendUrl: '',
+        apiMode: 'auto',
+        timerInterval: null
+      };
+
+      const el = {
+        dropZone: document.getElementById('dropZone'),
+        audioFileInput: document.getElementById('audioFileInput'),
+        fileInfoBox: document.getElementById('fileInfoBox'),
+        fileNameLabel: document.getElementById('fileNameLabel'),
+        fileSizeLabel: document.getElementById('fileSizeLabel'),
+        clearFileBtn: document.getElementById('clearFileBtn'),
+        audioPreviewBox: document.getElementById('audioPreviewBox'),
+        audioPlayer: document.getElementById('audioPlayer'),
+        langBtns: document.querySelectorAll('.lang-btn'),
+        modelSelect: document.getElementById('modelSelect'),
+        maxLineChars: document.getElementById('maxLineChars'),
+        highlightWordsToggle: document.getElementById('highlightWordsToggle'),
+        geminiRefineToggle: document.getElementById('geminiRefineToggle'),
+        transcribeBtn: document.getElementById('transcribeBtn'),
+        transcribeBtnText: document.getElementById('transcribeBtnText'),
+        progressBox: document.getElementById('progressBox'),
+        progressLabel: document.getElementById('progressLabel'),
+        progressTimer: document.getElementById('progressTimer'),
+        emptyResultState: document.getElementById('emptyResultState'),
+        visualResultBox: document.getElementById('visualResultBox'),
+        rawSrtTextarea: document.getElementById('rawSrtTextarea'),
+        segmentCountBadge: document.getElementById('segmentCountBadge'),
+        tabVisualBtn: document.getElementById('tabVisualBtn'),
+        tabRawBtn: document.getElementById('tabRawBtn'),
+        copySrtBtn: document.getElementById('copySrtBtn'),
+        downloadSrtBtn: document.getElementById('downloadSrtBtn'),
+        loadDemoBtn: document.getElementById('loadDemoBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsModal: document.getElementById('settingsModal'),
+        backendUrlInput: document.getElementById('backendUrlInput'),
+        apiModeSelect: document.getElementById('apiModeSelect'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        testServerBtn: document.getElementById('testServerBtn'),
+        serverStatusDot: document.getElementById('serverStatusDot'),
+        serverStatusText: document.getElementById('serverStatusText'),
+        toastEl: document.getElementById('toastEl'),
+        toastMsg: document.getElementById('toastMsg')
+      };
+
+      function showToast(msg) {
+        el.toastMsg.textContent = msg;
+        el.toastEl.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toastEl.classList.add('hidden'), 3400);
+      }
+
+      function loadSettings() {
+        try {
+          state.backendUrl = localStorage.getItem('wx_backend_url') || '';
+          state.apiMode = localStorage.getItem('wx_api_mode') || 'auto';
+        } catch (e) {
+          state.backendUrl = '';
+          state.apiMode = 'auto';
+        }
+        el.backendUrlInput.value = state.backendUrl;
+        el.apiModeSelect.value = state.apiMode;
+        updateStatusBadge();
+      }
+
+      function saveSettings() {
+        state.backendUrl = el.backendUrlInput.value.trim().replace(/\/+$/, '');
+        state.apiMode = el.apiModeSelect.value;
+        try {
+          localStorage.setItem('wx_backend_url', state.backendUrl);
+          localStorage.setItem('wx_api_mode', state.apiMode);
+        } catch (e) {}
+        updateStatusBadge();
+        el.settingsModal.classList.add('hidden');
+        showToast('Configurações salvas.');
+      }
+
+      function updateStatusBadge() {
+        if (state.apiMode === 'demo') {
+          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          el.serverStatusText.textContent = 'Modo Demo';
+        } else if (state.backendUrl) {
+          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          el.serverStatusText.textContent = 'Backend Direto';
+        } else {
+          el.serverStatusDot.className = 'w-2 h-2 rounded-full bg-indigo-400';
+          el.serverStatusText.textContent = 'Proxy /api/transcribe';
+        }
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        const k = 1024;
+        const sizes = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+      }
+
+      function handleFileSelect(file) {
+        if (!file) return;
+        state.file = file;
+        el.fileNameLabel.textContent = file.name;
+        el.fileSizeLabel.textContent = formatBytes(file.size);
+        el.fileInfoBox.classList.remove('hidden');
+
+        const url = URL.createObjectURL(file);
+        el.audioPlayer.src = url;
+        el.audioPreviewBox.classList.remove('hidden');
+      }
+
+      function clearFile() {
+        state.file = null;
+        el.audioFileInput.value = '';
+        el.fileInfoBox.classList.add('hidden');
+        el.audioPreviewBox.classList.add('hidden');
+        el.audioPlayer.removeAttribute('src');
+      }
+
+      function setLanguage(lang) {
+        state.language = lang;
+        el.langBtns.forEach(btn => {
+          const active = btn.dataset.lang === lang;
+          btn.className = active
+            ? 'lang-btn px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition flex flex-col items-center gap-1 border-indigo-500 bg-indigo-600/20 text-indigo-200'
+            : 'lang-btn px-3 py-2.5 rounded-xl border text-xs sm:text-sm font-medium transition flex flex-col items-center gap-1 border-zinc-800 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700';
+        });
+      }
+
+      function parseSrt(srt) {
+        const blocks = srt.trim().split(/\r?\n\r?\n+/);
+        const parsed = [];
+        for (const block of blocks) {
+          const lines = block.split(/\r?\n/);
+          if (lines.length >= 2) {
+            const timeLineIdx = lines[1].includes('-->') ? 1 : 0;
+            const timeLine = lines[timeLineIdx];
+            const match = timeLine.match(/(\d{2}:\d{2}:\d{2}[,\.]\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2}[,\.]\d{3})/);
+            if (match) {
+              const text = lines.slice(timeLineIdx + 1).join('\n');
+              parsed.push({
+                index: parsed.length + 1,
+                start: match[1],
+                end: match[2],
+                text
+              });
+            }
+          }
+        }
+        return parsed;
+      }
+
+      function renderResult(srt) {
+        state.srtText = srt;
+        state.segments = parseSrt(srt);
+        el.rawSrtTextarea.value = srt;
+
+        el.emptyResultState.classList.add('hidden');
+        el.segmentCountBadge.textContent = `${state.segments.length} blocos`;
+        el.segmentCountBadge.classList.remove('hidden');
+        el.copySrtBtn.disabled = false;
+        el.downloadSrtBtn.disabled = false;
+
+        el.visualResultBox.innerHTML = '';
+        state.segments.forEach(seg => {
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-xl bg-zinc-950/80 border border-zinc-800/90 hover:border-zinc-700 transition';
+          const safeHtml = seg.text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/&lt;u&gt;(.*?)&lt;\/u&gt;/g, '<span class="text-indigo-300 underline decoration-indigo-400 font-semibold">$1</span>')
+            .replace(/\n/g, '<br>');
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between text-[11px] font-mono-code text-zinc-400 mb-1.5">
+              <span class="px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-300">#${seg.index}</span>
+              <span>${seg.start} → ${seg.end}</span>
+            </div>
+            <p class="text-sm text-zinc-100 leading-relaxed">${safeHtml}</p>
+          `;
+          el.visualResultBox.appendChild(card);
+        });
+
+        switchView(state.viewMode);
+      }
+
+      function switchView(mode) {
+        state.viewMode = mode;
+        if (!state.srtText) return;
+        if (mode === 'visual') {
+          el.visualResultBox.classList.remove('hidden');
+          el.rawSrtTextarea.classList.add('hidden');
+          el.tabVisualBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-800 text-zinc-100 transition';
+          el.tabRawBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+        } else {
+          el.visualResultBox.classList.add('hidden');
+          el.rawSrtTextarea.classList.remove('hidden');
+          el.tabRawBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium bg-zinc-800 text-zinc-100 transition';
+          el.tabVisualBtn.className = 'px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-zinc-200 transition';
+        }
+      }
+
+      function buildDemoSrt(lang, highlight) {
+        const samples = {
+          pt: [
+            ['00:00:00,120', '00:00:01,450', highlight ? '<u>Bem-vindo</u> ao WhisperX' : 'Bem-vindo ao WhisperX'],
+            ['00:00:01,450', '00:00:03,200', highlight ? 'Bem-vindo <u>ao</u> WhisperX' : 'sincronizado na nuvem.'],
+            ['00:00:03,250', '00:00:06,400', highlight ? 'Legendas em <u>Português</u> do Brasil com precisão.' : 'Legendas em Português do Brasil com precisão.']
+          ],
+          en: [
+            ['00:00:00,150', '00:00:01,600', highlight ? '<u>Welcome</u> to WhisperX' : 'Welcome to WhisperX'],
+            ['00:00:01,600', '00:00:03,400', highlight ? 'Welcome to <u>WhisperX</u>' : 'running fast in the cloud.'],
+            ['00:00:03,450', '00:00:06,100', highlight ? 'Word-level <u>forced</u> alignment for SRT.' : 'Word-level forced alignment for SRT.']
+          ],
+          es: [
+            ['00:00:00,140', '00:00:01,550', highlight ? '<u>Bienvenido</u> a WhisperX' : 'Bienvenido a WhisperX'],
+            ['00:00:01,550', '00:00:03,350', highlight ? 'Bienvenido a <u>WhisperX</u>' : 'en la nube sin esperas.'],
+            ['00:00:03,400', '00:00:06,200', highlight ? 'Subtítulos <u>sincronizados</u> en español.' : 'Subtítulos sincronizados en español.']
+          ]
+        };
+        const rows = samples[lang] || samples.pt;
+        return rows.map((r, idx) => `${idx + 1}\n${r[0]} --> ${r[1]}\n${r[2]}`).join('\n\n') + '\n';
+      }
+
+      async function runTranscription() {
+        const highlight = el.highlightWordsToggle.checked;
+        const geminiRefine = el.geminiRefineToggle.checked;
+        const model = el.modelSelect.value;
+        const maxLineChars = parseInt(el.maxLineChars.value, 10) || 42;
+
+        if (state.apiMode === 'demo') {
+          startProgress('Gerando demonstração...');
+          setTimeout(() => {
+            stopProgress();
+            renderResult(buildDemoSrt(state.language, highlight));
+            showToast('Exemplo .SRT gerado (Modo Demo).');
+          }, 700);
+          return;
+        }
+
+        if (!state.file) {
+          showToast('Envie um arquivo de áudio/vídeo primeiro ou clique em "Testar exemplo".');
+          return;
+        }
+
+        const endpoint = state.backendUrl
+          ? (state.backendUrl.endsWith('/transcribe') ? state.backendUrl : `${state.backendUrl}/transcribe`)
+          : '/api/transcribe';
+
+        const formData = new FormData();
+        formData.append('file', state.file);
+        formData.append('language', state.language);
+        formData.append('model', model);
+        formData.append('highlight_words', String(highlight));
+        formData.append('max_line_width', String(maxLineChars));
+        formData.append('refine_with_gemini', String(geminiRefine));
+
+        startProgress('Enviando para o servidor WhisperX...');
+        el.transcribeBtn.disabled = true;
+
+        try {
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            body: formData
+          });
+
+          if (!resp.ok) {
+            const errText = await resp.text();
+            throw new Error(`HTTP ${resp.status}: ${errText.slice(0, 160)}`);
+          }
+
+          const contentType = resp.headers.get('content-type') || '';
+          let srt = '';
+          if (contentType.includes('application/json')) {
+            const data = await resp.json();
+            srt = data.srt || '';
+          } else {
+            srt = await resp.text();
+          }
+
+          if (!srt.trim()) {
+            throw new Error('O servidor retornou um .SRT vazio.');
+          }
+
+          renderResult(srt);
+          showToast('Legenda .SRT gerada com sucesso!');
+        } catch (err) {
+          showToast(`Erro ao conectar no servidor: ${err.message}. Use "Servidor" ou "Testar exemplo".`);
+        } finally {
+          stopProgress();
+          el.transcribeBtn.disabled = false;
+        }
+      }
+
+      function startProgress(label) {
+        const started = performance.now();
+        el.progressLabel.textContent = label;
+        el.progressTimer.textContent = '0.0s';
+        el.progressBox.classList.remove('hidden');
+        clearInterval(state.timerInterval);
+        state.timerInterval = setInterval(() => {
+          const elapsed = ((performance.now() - started) / 1000).toFixed(1);
+          el.progressTimer.textContent = `${elapsed}s`;
+        }, 100);
+      }
+
+      function stopProgress() {
+        clearInterval(state.timerInterval);
+        el.progressBox.classList.add('hidden');
+      }
+
+      // Event Listeners
+      el.dropZone.addEventListener('dragover', e => {
+        e.preventDefault();
+        el.dropZone.classList.add('drop-active');
+      });
+      el.dropZone.addEventListener('dragleave', () => el.dropZone.classList.remove('drop-active'));
+      el.dropZone.addEventListener('drop', e => {
+        e.preventDefault();
+        el.dropZone.classList.remove('drop-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileSelect(e.dataTransfer.files[0]);
+        }
+      });
+
+      el.audioFileInput.addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) handleFileSelect(e.target.files[0]);
+      });
+
+      el.clearFileBtn.addEventListener('click', clearFile);
+      el.langBtns.forEach(btn => btn.addEventListener('click', () => setLanguage(btn.dataset.lang)));
+      el.transcribeBtn.addEventListener('click', runTranscription);
+      el.tabVisualBtn.addEventListener('click', () => switchView('visual'));
+      el.tabRawBtn.addEventListener('click', () => switchView('raw'));
+
+      el.rawSrtTextarea.addEventListener('input', () => {
+        state.srtText = el.rawSrtTextarea.value;
+      });
+
+      el.loadDemoBtn.addEventListener('click', () => {
+        renderResult(buildDemoSrt(state.language, el.highlightWordsToggle.checked));
+        showToast('Exemplo carregado! Você pode editar ou baixar o .SRT.');
+      });
+
+      el.copySrtBtn.addEventListener('click', async () => {
+        const text = el.rawSrtTextarea.value || state.srtText;
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('Código .SRT copiado!');
+        } catch (e) {
+          el.rawSrtTextarea.classList.remove('hidden');
+          el.rawSrtTextarea.select();
+          document.execCommand('copy');
+          switchView(state.viewMode);
+          showToast('Código .SRT copiado!');
+        }
+      });
+
+      el.downloadSrtBtn.addEventListener('click', () => {
+        const text = el.rawSrtTextarea.value || state.srtText;
+        if (!text) return;
+        const baseName = state.file ? state.file.name.replace(/\.[^.]+$/, '') : `legenda_${state.language}`;
+        const blob = new Blob([text], { type: 'application/x-subrip;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${baseName}.srt`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      el.openSettingsBtn.addEventListener('click', () => el.settingsModal.classList.remove('hidden'));
+      el.closeSettingsBtn.addEventListener('click', () => el.settingsModal.classList.add('hidden'));
+      el.saveSettingsBtn.addEventListener('click', saveSettings);
+
+      el.testServerBtn.addEventListener('click', async () => {
+        const raw = el.backendUrlInput.value.trim().replace(/\/+$/, '');
+        const healthUrl = raw ? `${raw.replace(/\/transcribe$/, '')}/health` : '/api/transcribe';
+        try {
+          const res = await fetch(healthUrl, { method: 'GET' });
+          if (res.ok) {
+            showToast('Conexão OK! Servidor WhisperX respondeu.');
+          } else {
+            showToast(`Servidor respondeu com status ${res.status}.`);
+          }
+        } catch (err) {
+          showToast('Não foi possível alcançar o servidor.');
+        }
+      });
+
+      loadSettings();
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
